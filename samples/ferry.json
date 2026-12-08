@@ -1,0 +1,24 @@
+{
+  "interviews": [
+    {"interview_id": "pier-source", "title": "老渡口访谈", "transcript": "渡口的灯亮到末班船。", "ticks": 8},
+    {"interview_id": "boat-source", "title": "船工访谈", "transcript": "渡口的灯亮到末班船。", "ticks": 12},
+    {"interview_id": "gallery-source", "title": "展厅访谈", "transcript": "潮线留在旧墙上，石阶还在脚下。", "ticks": 10}
+  ],
+  "recordings": [
+    {"revision_id": "a-pier", "interview_id": "pier-source", "title": "渡口往事", "start_tick": 7, "end_tick": 8},
+    {"revision_id": "z-boat", "interview_id": "boat-source", "title": "渡船录音", "start_tick": 2, "end_tick": 6},
+    {"revision_id": "a-hall", "interview_id": "gallery-source", "title": "潮线展签", "start_tick": 1, "end_tick": 4},
+    {"revision_id": "m-steps", "interview_id": "gallery-source", "title": "石阶录音", "start_tick": 4, "end_tick": 7}
+  ],
+  "draft": {
+    "root": "root",
+    "menus": {
+      "root": [
+        {"key": "12", "revision_id": "z-boat", "next_menu": "ferry"},
+        {"key": "1", "revision_id": "a-pier", "next_menu": "pier"}
+      ],
+      "pier": [{"key": "2", "revision_id": "m-steps", "next_menu": "root"}],
+      "ferry": [{"key": "7", "revision_id": "a-hall", "next_menu": "root"}]
+    }
+  }
+}
