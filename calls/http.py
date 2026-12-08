@@ -9,12 +9,13 @@ from airing.history import get_airing_history
 from airing.receipts import RequestConflict
 from calls.closing import close_call
 from calls.menu import load_call
-from calls.opening import open_call
+from calls.opening import open_call, speak
 from calls.storage import initialize_database, open_database, read_transaction, write_transaction
 from edition.drafts import load_draft, store_draft
 from edition.releases import load_edition, load_edition_menu, publish_edition
 from edition.review import DraftRejected, review_draft
 from keypad.digits import submit_keys
+from calls.intro import intro_status
 from keypad.windows import call_state, load_window
 from recordings.interviews import load_interview, register_interview
 from recordings.provenance import get_recording_origin
@@ -128,7 +129,12 @@ class GuideHandler(BaseHTTPRequestHandler):
             case ('editions', edition_id):
                 return _edition_payload(db, load_edition(db, edition_id))
             case ('calls', call_id):
-                return call_state(load_call(db, call_id), load_window(db, call_id))
+                call = load_call(db, call_id)
+                state = call_state(call, load_window(db, call_id))
+                status = intro_status(db, call)
+                if status is not None:
+                    state['intro'] = status
+                return state
         raise HTTPProblem(404, 'not_found', 'unknown guide endpoint')
 
     def _post(self, db, parts, payload):
@@ -154,11 +160,17 @@ class GuideHandler(BaseHTTPRequestHandler):
                 edition = publish_edition(db, draft_id, **payload)
                 return 201, _edition_payload(db, edition)
             case ('calls',):
-                _expect(payload, 'call_id', 'edition_id', 'tick')
+                if 'staged' in payload:
+                    _expect(payload, 'call_id', 'edition_id', 'tick', 'staged')
+                else:
+                    _expect(payload, 'call_id', 'edition_id', 'tick')
                 return 201, open_call(db, **payload)
             case ('calls', call_id, 'keys'):
                 _expect(payload, 'request_id', 'tick', 'digits')
                 return 200, submit_keys(db, call_id, **payload)
+            case ('calls', call_id, 'speak'):
+                _expect(payload, 'request_id', 'intro_id')
+                return 200, speak(db, call_id, **payload)
             case ('calls', call_id, 'close'):
                 _expect(payload, 'request_id')
                 return 200, close_call(db, call_id, **payload)

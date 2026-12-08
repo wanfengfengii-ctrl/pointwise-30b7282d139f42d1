@@ -26,3 +26,14 @@ def match_digit(menu: MenuRoutes, prefix: str, digit: str) -> MatchDecision:
     if key is None:
         return MatchDecision('invalid')
     return MatchDecision('selection', key=key, remainder=candidate[len(key):])
+
+
+def match_intro_key(keys: list[str], prefix: str, digit: str) -> MatchDecision:
+    candidate = prefix + digit
+    if any(len(key) > len(candidate) and key.startswith(candidate) for key in keys):
+        return MatchDecision('waiting', prefix=candidate)
+    complete = max((key for key in keys if candidate.startswith(key) and key), key=len,
+                   default=None)
+    if complete is None:
+        return MatchDecision('invalid')
+    return MatchDecision('selection', key=complete, remainder=candidate[len(complete):])

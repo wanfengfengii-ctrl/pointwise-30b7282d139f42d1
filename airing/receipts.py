@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import json
 import sqlite3
 
@@ -22,6 +22,21 @@ class AiringReceipt:
     revision_id: str | None
     recording_title: str | None
     recording_ticks: int | None
+    intro_id: int | None = None
+    spoken_key: str | None = None
+    basis_receipt_ids: str | None = None
+
+
+_RECEIPT_FIELDS = (
+    'receipt_id', 'call_id', 'sequence', 'tick', 'edition_id', 'kind', 'source_menu',
+    'announced_menu', 'prompt', 'key', 'revision_id', 'recording_title', 'recording_ticks',
+)
+
+
+def _ensure_column(db: sqlite3.Connection, table: str, name: str, declaration: str) -> None:
+    columns = {row['name'] for row in db.execute(f'PRAGMA table_info({table})')}
+    if name not in columns:
+        db.execute(f'ALTER TABLE {table} ADD COLUMN {name} {declaration}')
 
 
 def create_receipt_schema(db: sqlite3.Connection) -> None:
@@ -40,6 +55,9 @@ def create_receipt_schema(db: sqlite3.Connection) -> None:
             revision_id TEXT REFERENCES recording_revisions(revision_id),
             recording_title TEXT,
             recording_ticks INTEGER,
+            intro_id INTEGER,
+            spoken_key TEXT,
+            basis_receipt_ids TEXT,
             UNIQUE (call_id, sequence),
             CHECK ((kind = 'recording' AND revision_id IS NOT NULL AND key IS NOT NULL
                     AND recording_title IS NOT NULL AND recording_ticks > 0
@@ -48,6 +66,12 @@ def create_receipt_schema(db: sqlite3.Connection) -> None:
                     AND recording_title IS NULL AND recording_ticks IS NULL))
         )
     ''')
+    for name, declaration in (
+        ('intro_id', 'INTEGER'),
+        ('spoken_key', 'TEXT'),
+        ('basis_receipt_ids', 'TEXT'),
+    ):
+        _ensure_column(db, 'airing_receipts', name, declaration)
     db.execute('''
         CREATE TABLE IF NOT EXISTS request_results (
             operation TEXT NOT NULL,
@@ -64,7 +88,9 @@ def append_receipt(db: sqlite3.Connection, *, call_id: str, tick: int, edition_i
                    kind: str, source_menu: str, announced_menu: str, prompt: str,
                    key: str | None = None, revision_id: str | None = None,
                    recording_title: str | None = None,
-                   recording_ticks: int | None = None) -> AiringReceipt:
+                   recording_ticks: int | None = None,
+                   intro_id: int | None = None, spoken_key: str | None = None,
+                   basis_receipt_ids: str | None = None) -> AiringReceipt:
     row = db.execute('''
         SELECT COALESCE(MAX(sequence), 0) + 1 AS next_sequence
         FROM airing_receipts WHERE call_id = ?
@@ -72,24 +98,47 @@ def append_receipt(db: sqlite3.Connection, *, call_id: str, tick: int, edition_i
     sequence = row['next_sequence']
     inserted = db.execute('''
         INSERT INTO airing_receipts (call_id, sequence, tick, edition_id, kind, source_menu,
-            announced_menu, prompt, key, revision_id, recording_title, recording_ticks)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            announced_menu, prompt, key, revision_id, recording_title, recording_ticks,
+            intro_id, spoken_key, basis_receipt_ids)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ''', (call_id, sequence, tick, edition_id, kind, source_menu, announced_menu, prompt,
-          key, revision_id, recording_title, recording_ticks))
+          key, revision_id, recording_title, recording_ticks, intro_id, spoken_key,
+          basis_receipt_ids))
     return load_receipt(db, inserted.lastrowid)
+
+
+def _receipt_from_row(row: sqlite3.Row) -> AiringReceipt:
+    data = {field: row[field] for field in _RECEIPT_FIELDS}
+    data['intro_id'] = row['intro_id']
+    data['spoken_key'] = row['spoken_key']
+    basis = row['basis_receipt_ids']
+    data['basis_receipt_ids'] = json.loads(basis) if basis is not None else None
+    return AiringReceipt(**data)
 
 
 def list_receipts(db: sqlite3.Connection, call_id: str) -> list[AiringReceipt]:
     rows = db.execute('SELECT * FROM airing_receipts WHERE call_id = ? ORDER BY sequence',
                       (call_id,))
-    return [AiringReceipt(**dict(row)) for row in rows]
+    return [_receipt_from_row(row) for row in rows]
 
 
 def load_receipt(db: sqlite3.Connection, receipt_id: int) -> AiringReceipt:
     row = db.execute('SELECT * FROM airing_receipts WHERE receipt_id = ?', (receipt_id,)).fetchone()
     if row is None:
         raise KeyError(receipt_id)
-    return AiringReceipt(**dict(row))
+    return _receipt_from_row(row)
+
+
+INTRO_FIELDS = ('intro_id', 'spoken_key', 'basis_receipt_ids')
+
+
+def receipt_document(receipt: AiringReceipt) -> dict:
+    """A receipt as reported: intro fields appear only on receipts that carry them."""
+    document = asdict(receipt)
+    for field in INTRO_FIELDS:
+        if document[field] is None:
+            document.pop(field)
+    return document
 
 
 def _encode(document: dict) -> str:

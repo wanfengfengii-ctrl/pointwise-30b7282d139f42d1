@@ -21,4 +21,4 @@
 
 ## 运行
 
-现有 `.pointwise-runtime.json` 从项目根目录运行，采用 `version` 1 和 `kind` `cli`，由命令入口发起实际 HTTP 请求。`setup` 为命令数组列表，`verify` 和 `demo` 各为一个命令数组。核验执行真实业务断言并保留失败退出码，演示展示实际办理结果。`python3 -B staged_baseline.py` 单独复跑含 `123` 的普通来电，展示其开通原提示、等待窗口、选播及复盘。
+现有 `.pointwise-runtime.json` 从项目根目录运行，采用 `version` 1 和 `kind` `cli`，由命令入口发起实际 HTTP 请求。`setup` 为命令数组列表，`verify` 和 `demo` 各为一个命令数组。核验执行真实业务断言并保留失败退出码，演示展示实际办理结果。`python3 -B staged_baseline.py` 单独复跑含 `123` 的普通来电，展示其开通原提示、等待窗口、选播及复盘。`python3 -B staged_demo.py` 展示逐条报读：开通实报首条、续报沿原序、`fixed` 口径下报完 `12` 即听渡船、`live` 口径下续报 `123` 后以三张提示首执裁决，以及闭话复盘中的首选依据。

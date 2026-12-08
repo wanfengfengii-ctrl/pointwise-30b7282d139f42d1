@@ -1,6 +1,6 @@
 from dataclasses import asdict
 
-from airing.receipts import list_receipts, load_receipt
+from airing.receipts import list_receipts, load_receipt, receipt_document
 from airing.recap import load_recap
 from calls.menu import load_call
 from recordings.provenance import get_recording_origin
@@ -33,5 +33,5 @@ def get_airing_history(db, call_id: str, *, receipt_id: int | None = None,
         origin = None
         if receipt.revision_id is not None:
             origin = asdict(get_recording_origin(db, receipt.revision_id))
-        airings.append({**asdict(receipt), 'origin': origin})
+        airings.append({**receipt_document(receipt), 'origin': origin})
     return {'call_id': call_id, 'recap_id': recap_id, 'airings': airings}

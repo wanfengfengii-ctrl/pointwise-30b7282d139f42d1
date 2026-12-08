@@ -41,8 +41,9 @@ POST 使用 `Content-Type: application/json`，参数放在对象内。标识符
 | `POST /drafts/{id}/review` | `{}` | `issues`，空数组表示合格 |
 | `POST /drafts/{id}/publish` | `edition_id` | 201，冻结发行、根菜单号和 `root_prompt` |
 | `GET /editions/{id}` | 发行号 | 冻结根菜单和实际提示 |
-| `POST /calls` | `call_id`, `edition_id`, `tick` | 201，通话状态、窗口和根菜单首执 |
+| `POST /calls` | `call_id`, `edition_id`, `tick`，可选 `staged` | 201，通话状态、窗口和根菜单首执；逐条报读时另带 `intro` |
 | `POST /calls/{id}/keys` | `request_id`, `tick`, `digits` | 本次状态、窗口和按实播序排列的 `airings` |
+| `POST /calls/{id}/speak` | `request_id`, `intro_id` | 200，本次状态及只含本次提示首执的 `airings` |
 | `GET /calls/{id}` | 通话号 | 当前菜单、拍值、开闭状态和窗口 |
 | `POST /calls/{id}/close` | `request_id` | 通话号与固定 `recap_id` |
 | `GET /calls/{id}/history` | 可选 `?receipt_id=整数` 或 `?recap_id=整数` | 相应范围内的 `airings`，录音条目附 `origin` |
